@@ -2,6 +2,7 @@ import math
 from asgiref.sync import async_to_sync
 from channels.layers import get_channel_layer
 from rest_framework import generics, permissions
+from apps.accounts.permissions import IsResponder
 from .models import EmergencyIncident, EmergencyResponse
 from .serializers import EmergencyIncidentSerializer, EmergencyResponseSerializer
 from apps.operations.models import ResponderProfile
@@ -17,6 +18,7 @@ def haversine(lat1, lon1, lat2, lon2):
 class IncidentListCreateView(generics.ListCreateAPIView):
     queryset = EmergencyIncident.objects.all().order_by('-created_at')
     serializer_class = EmergencyIncidentSerializer
+    permission_classes = [permissions.IsAuthenticated]
 
     def perform_create(self, serializer):
         incident = serializer.save(reporter=self.request.user)
@@ -35,10 +37,23 @@ class IncidentListCreateView(generics.ListCreateAPIView):
 class IncidentDetailView(generics.RetrieveUpdateAPIView):
     queryset = EmergencyIncident.objects.all()
     serializer_class = EmergencyIncidentSerializer
+    permission_classes = [permissions.IsAuthenticated]
 
 class ResponseCreateView(generics.CreateAPIView):
     serializer_class = EmergencyResponseSerializer
+    permission_classes = [IsResponder]
+
+    def perform_create(self, serializer):
+        response = serializer.save(responder=self.request.user)
+        incident = response.incident
+        if incident.status == EmergencyIncident.Status.NEW:
+            incident.status = EmergencyIncident.Status.ACCEPTED
+            incident.save(update_fields=['status'])
 
 class ResponseUpdateView(generics.RetrieveUpdateAPIView):
     queryset = EmergencyResponse.objects.all()
     serializer_class = EmergencyResponseSerializer
+    permission_classes = [IsResponder]
+
+    def get_queryset(self):
+        return EmergencyResponse.objects.filter(responder=self.request.user)

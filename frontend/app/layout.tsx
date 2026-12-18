@@ -1,6 +1,6 @@
 import './globals.css';
 import Link from 'next/link';
-import { Activity, HeartHandshake, LayoutDashboard, ShieldAlert, Siren } from 'lucide-react';
+import { Activity, HeartHandshake, LayoutDashboard, LogIn, ShieldAlert, Siren } from 'lucide-react';
 
 const navLinks = [
   { href: '/', label: 'Home', icon: Activity },
@@ -8,6 +8,7 @@ const navLinks = [
   { href: '/responder', label: 'Responder', icon: ShieldAlert },
   { href: '/admin', label: 'Admin', icon: LayoutDashboard },
   { href: '/donate', label: 'Donate', icon: HeartHandshake },
+  { href: '/login', label: 'Login', icon: LogIn },
 ];
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

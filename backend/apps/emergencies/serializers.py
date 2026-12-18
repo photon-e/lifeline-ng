@@ -11,4 +11,4 @@ class EmergencyResponseSerializer(serializers.ModelSerializer):
     class Meta:
         model = EmergencyResponse
         fields = '__all__'
-        read_only_fields = ('created_at',)
+        read_only_fields = ('responder', 'created_at')

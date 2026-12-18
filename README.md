@@ -18,17 +18,20 @@ Modern MVP for Nigeria-focused emergency reporting and responder dispatch.
 - Hospital
 
 ## Quick start
-1. `cp .env.example .env`
+1. `cp .env.example .env` (SQLite is the default DB — no Postgres required for local dev)
 2. Backend:
    - `cd backend`
-   - `python -m venv .venv && source .venv/bin/activate`
+   - `python -m venv .venv && source .venv/bin/activate` (Windows: `.\.venv\Scripts\activate`)
    - `pip install -r requirements.txt`
    - `python manage.py migrate`
+   - `python manage.py seed_demo`
    - `python manage.py runserver`
 3. Frontend:
    - `cd frontend`
    - `npm install`
    - `npm run dev`
+
+Demo logins after `seed_demo`: `citizen1` / `demo1234`, `responder1` / `demo1234`, `admin` / `admin1234`.
 
 ## Realtime flow
 1. Citizen creates incident from `/emergency`.
