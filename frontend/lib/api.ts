@@ -1,4 +1,4 @@
-import axios from 'axios';
+import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api';
 
@@ -8,6 +8,8 @@ export const wsUrl = process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:8000/ws/i
 const ACCESS_KEY = 'lifeline_access';
 const REFRESH_KEY = 'lifeline_refresh';
 
+type RetryConfig = InternalAxiosRequestConfig & { _retry?: boolean };
+
 export type AuthUser = {
   id: number;
   username: string;
@@ -15,6 +17,17 @@ export type AuthUser = {
   role: string;
   phone_number: string;
   is_verified_responder: boolean;
+};
+
+export type Incident = {
+  id: number;
+  reporter: number;
+  emergency_type: string;
+  description: string;
+  latitude: number;
+  longitude: number;
+  status: string;
+  created_at: string;
 };
 
 export function getAccessToken(): string | null {
@@ -27,12 +40,21 @@ export function clearAuth() {
   localStorage.removeItem(REFRESH_KEY);
 }
 
+export function getErrorMessage(error: unknown, fallback: string) {
+  if (axios.isAxiosError(error)) {
+    const data = error.response?.data as { detail?: string; amount?: string[]; non_field_errors?: string[] } | undefined;
+    if (typeof data?.detail === 'string') return data.detail;
+    if (data?.amount?.[0]) return data.amount[0];
+    if (data?.non_field_errors?.[0]) return data.non_field_errors[0];
+  }
+  return fallback;
+}
+
 export async function login(username: string, password: string) {
   const { data } = await axios.post(`${API_BASE}/auth/login/`, { username, password });
   localStorage.setItem(ACCESS_KEY, data.access);
   localStorage.setItem(REFRESH_KEY, data.refresh);
-  const profile = await fetchProfile();
-  return profile;
+  return fetchProfile();
 }
 
 export async function register(payload: {
@@ -68,9 +90,9 @@ api.interceptors.request.use((config) => {
 
 api.interceptors.response.use(
   (response) => response,
-  async (error) => {
-    const original = error.config;
-    if (error.response?.status !== 401 || original._retry) {
+  async (error: AxiosError) => {
+    const original = error.config as RetryConfig | undefined;
+    if (!original || error.response?.status !== 401 || original._retry) {
       return Promise.reject(error);
     }
     original._retry = true;

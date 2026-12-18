@@ -3,9 +3,15 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { api, fetchProfile, getAccessToken, type AuthUser } from '../../lib/api';
+import { api, fetchProfile, getAccessToken, getErrorMessage, type AuthUser } from '../../lib/api';
 
-const types = ['accident', 'fire', 'medical', 'pregnancy', 'violence'];
+const types = [
+  { id: 'medical', label: 'Medical' },
+  { id: 'accident', label: 'Accident' },
+  { id: 'fire', label: 'Fire' },
+  { id: 'pregnancy', label: 'Pregnancy' },
+  { id: 'violence', label: 'Violence' },
+];
 
 export default function EmergencyPage() {
   const router = useRouter();
@@ -27,6 +33,7 @@ export default function EmergencyPage() {
   const useMyLocation = () => {
     if (!navigator.geolocation) {
       setMessage('Geolocation is not available in this browser.');
+      setStatus('error');
       return;
     }
     navigator.geolocation.getCurrentPosition(
@@ -37,8 +44,12 @@ export default function EmergencyPage() {
           longitude: pos.coords.longitude.toFixed(6),
         }));
         setMessage('Location captured.');
+        setStatus('idle');
       },
-      () => setMessage('Could not read location. Allow permission or enter coordinates manually.')
+      () => {
+        setMessage('Could not read location. Allow permission or enter coordinates manually.');
+        setStatus('error');
+      }
     );
   };
 
@@ -61,85 +72,87 @@ export default function EmergencyPage() {
       });
       setStatus('success');
       setMessage(`Incident #${data.id} reported. Nearby responders have been notified.`);
-    } catch {
+    } catch (err) {
       setStatus('error');
-      setMessage('Report failed. Sign in again and retry.');
+      setMessage(getErrorMessage(err, 'Report failed. Sign in again and retry.'));
     }
   };
 
   if (!user) {
-    return <p className='text-slate-300'>Loading…</p>;
+    return <p className='text-slate-300'>Checking your session…</p>;
   }
 
   return (
-    <div className='mx-auto max-w-lg space-y-4'>
-      <div className='flex items-center justify-between'>
-        <h2 className='text-2xl font-semibold text-white'>SOS</h2>
+    <div className='mx-auto max-w-xl space-y-5'>
+      <div className='flex flex-wrap items-end justify-between gap-2'>
+        <div>
+          <p className='text-xs font-semibold uppercase tracking-[0.2em] text-red-300'>Emergency</p>
+          <h1 className='text-3xl font-semibold text-white'>Request help</h1>
+        </div>
         <span className='text-sm text-slate-400'>Signed in as {user.username}</span>
       </div>
 
-      <div className='grid gap-2 sm:grid-cols-2'>
-        <button
-          type='button'
-          onClick={useMyLocation}
-          className='rounded-full bg-red-600 px-4 py-3 text-lg font-bold text-white animate-pulse'
-        >
-          Use my location
-        </button>
-        <button
-          type='button'
-          onClick={() => setForm((f) => ({ ...f, latitude: '6.5250', longitude: '3.3800' }))}
-          className='rounded-full border border-white/20 px-4 py-3 text-sm font-semibold text-white'
-        >
-          Demo: Lagos coords
-        </button>
-      </div>
-
-      <div className='grid gap-2'>
-        <select
-          className='rounded-lg bg-slate-800 p-2.5 text-white'
-          value={form.emergency_type}
-          onChange={(e) => setForm({ ...form, emergency_type: e.target.value })}
-        >
-          {types.map((t) => (
-            <option key={t} value={t}>
-              {t}
-            </option>
-          ))}
-        </select>
-        <div className='grid grid-cols-2 gap-2'>
-          <input
-            placeholder='Latitude'
-            className='rounded-lg bg-slate-800 p-2.5 text-white'
-            value={form.latitude}
-            onChange={(e) => setForm({ ...form, latitude: e.target.value })}
-          />
-          <input
-            placeholder='Longitude'
-            className='rounded-lg bg-slate-800 p-2.5 text-white'
-            value={form.longitude}
-            onChange={(e) => setForm({ ...form, longitude: e.target.value })}
-          />
+      <div className='card space-y-4 p-5'>
+        <div className='grid gap-2 sm:grid-cols-2'>
+          <button type='button' onClick={useMyLocation} className='rounded-full bg-red-600 px-4 py-3 text-lg font-bold text-white'>
+            Use my location
+          </button>
+          <button
+            type='button'
+            onClick={() => setForm((f) => ({ ...f, latitude: '6.5250', longitude: '3.3800' }))}
+            className='btn-secondary'
+          >
+            Demo: Lagos coords
+          </button>
         </div>
-        <textarea
-          placeholder='What happened? (optional)'
-          className='min-h-24 rounded-lg bg-slate-800 p-2.5 text-white'
-          value={form.description}
-          onChange={(e) => setForm({ ...form, description: e.target.value })}
-        />
-        <button
-          type='button'
-          onClick={submit}
-          disabled={status === 'loading'}
-          className='rounded-lg bg-emerald-500 px-4 py-2.5 font-semibold text-slate-950 disabled:opacity-60'
-        >
+
+        <div className='grid grid-cols-2 gap-2 sm:grid-cols-5'>
+          {types.map((type) => (
+            <button
+              key={type.id}
+              type='button'
+              onClick={() => setForm({ ...form, emergency_type: type.id })}
+              className={`rounded-xl border px-3 py-2 text-sm ${
+                form.emergency_type === type.id
+                  ? 'border-cyan-300 bg-cyan-400 text-slate-950'
+                  : 'border-white/10 bg-slate-950/50 text-slate-200'
+              }`}
+            >
+              {type.label}
+            </button>
+          ))}
+        </div>
+
+        <div className='grid grid-cols-2 gap-2'>
+          <label className='space-y-1 text-sm text-slate-300'>
+            Latitude
+            <input className='field' value={form.latitude} onChange={(e) => setForm({ ...form, latitude: e.target.value })} />
+          </label>
+          <label className='space-y-1 text-sm text-slate-300'>
+            Longitude
+            <input className='field' value={form.longitude} onChange={(e) => setForm({ ...form, longitude: e.target.value })} />
+          </label>
+        </div>
+
+        <label className='block space-y-1 text-sm text-slate-300'>
+          What happened? (optional)
+          <textarea
+            className='field min-h-24'
+            value={form.description}
+            onChange={(e) => setForm({ ...form, description: e.target.value })}
+          />
+        </label>
+
+        <button type='button' onClick={submit} disabled={status === 'loading'} className='btn-primary w-full bg-emerald-400 hover:bg-emerald-300'>
           {status === 'loading' ? 'Sending…' : 'Report emergency'}
         </button>
-      </div>
 
-      {message && (
-        <p className={`text-sm ${status === 'error' ? 'text-red-400' : 'text-emerald-300'}`}>{message}</p>
-      )}
+        {message && (
+          <p className={`rounded-xl px-3 py-2 text-sm ${status === 'error' ? 'bg-red-500/10 text-red-300' : 'bg-emerald-500/10 text-emerald-300'}`}>
+            {message}
+          </p>
+        )}
+      </div>
 
       <p className='text-sm text-slate-400'>
         Responders must be online within 10 km.{' '}

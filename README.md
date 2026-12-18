@@ -25,7 +25,7 @@ Modern MVP for Nigeria-focused emergency reporting and responder dispatch.
    - `pip install -r requirements.txt`
    - `python manage.py migrate`
    - `python manage.py seed_demo`
-   - `python manage.py runserver`
+   - `python manage.py runserver` (Daphne serves HTTP and WebSockets)
 3. Frontend:
    - `cd frontend`
    - `npm install`

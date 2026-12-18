@@ -1,11 +1,11 @@
 from django.db.models import Count
-from rest_framework.permissions import IsAdminUser
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from apps.accounts.permissions import IsAdminRole
 from apps.emergencies.models import EmergencyIncident
 
 class AdminAnalyticsView(APIView):
-    permission_classes = [IsAdminUser]
+    permission_classes = [IsAdminRole]
 
     def get(self, request):
         return Response({

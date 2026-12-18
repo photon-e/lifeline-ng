@@ -15,10 +15,22 @@ def haversine(lat1, lon1, lat2, lon2):
     a = math.sin(dlat/2)**2 + math.cos(math.radians(lat1)) * math.cos(math.radians(lat2)) * math.sin(dlon/2)**2
     return r * 2 * math.atan2(math.sqrt(a), math.sqrt(1-a))
 
-class IncidentListCreateView(generics.ListCreateAPIView):
+
+def incidents_for_user(user):
     queryset = EmergencyIncident.objects.all().order_by('-created_at')
+    if user.role == 'admin' or user.is_staff:
+        return queryset
+    if user.role == 'responder':
+        return queryset
+    return queryset.filter(reporter=user)
+
+
+class IncidentListCreateView(generics.ListCreateAPIView):
     serializer_class = EmergencyIncidentSerializer
     permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        return incidents_for_user(self.request.user)
 
     def perform_create(self, serializer):
         incident = serializer.save(reporter=self.request.user)
@@ -29,15 +41,19 @@ class IncidentListCreateView(generics.ListCreateAPIView):
                 if km <= 10:
                     nearby.append({'responder_id': profile.user_id, 'distance_km': round(km, 2)})
 
-        async_to_sync(get_channel_layer().group_send)('incidents', {
-            'type': 'incident_message',
-            'payload': {'incident_id': incident.id, 'type': incident.emergency_type, 'nearby_responders': nearby}
-        })
+        channel_layer = get_channel_layer()
+        if channel_layer is not None:
+            async_to_sync(channel_layer.group_send)('incidents', {
+                'type': 'incident_message',
+                'payload': {'incident_id': incident.id, 'type': incident.emergency_type, 'nearby_responders': nearby}
+            })
 
 class IncidentDetailView(generics.RetrieveUpdateAPIView):
-    queryset = EmergencyIncident.objects.all()
     serializer_class = EmergencyIncidentSerializer
     permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        return incidents_for_user(self.request.user)
 
 class ResponseCreateView(generics.CreateAPIView):
     serializer_class = EmergencyResponseSerializer
