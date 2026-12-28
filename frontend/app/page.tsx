@@ -46,17 +46,11 @@ export default function Home() {
           </p>
 
           <div className='flex flex-wrap items-center gap-3'>
-            <Link
-              href='/emergency'
-              className='inline-flex items-center gap-2 rounded-full bg-cyan-400 px-5 py-2.5 font-semibold text-slate-950 transition hover:bg-cyan-300'
-            >
+            <Link href='/emergency' className='btn-primary'>
               Launch SOS
               <ArrowRight size={18} />
             </Link>
-            <Link
-              href='/responder'
-              className='inline-flex items-center gap-2 rounded-full border border-white/20 px-5 py-2.5 font-semibold text-white transition hover:border-cyan-300/60 hover:bg-white/5'
-            >
+            <Link href='/responder' className='btn-secondary'>
               Join as Responder
             </Link>
           </div>
@@ -65,7 +59,7 @@ export default function Home() {
 
       <div className='grid gap-4 md:grid-cols-3'>
         {stats.map((stat) => (
-          <article key={stat.label} className='rounded-2xl border border-white/10 bg-slate-900/70 p-5'>
+          <article key={stat.label} className='card p-5'>
             <p className='text-3xl font-bold text-white'>{stat.value}</p>
             <p className='mt-1 text-sm text-slate-300'>{stat.label}</p>
           </article>
@@ -74,10 +68,7 @@ export default function Home() {
 
       <div className='grid gap-5 md:grid-cols-3'>
         {highlights.map(({ title, description, icon: Icon }) => (
-          <article
-            key={title}
-            className='rounded-2xl border border-white/10 bg-gradient-to-b from-slate-900 to-slate-950 p-6 shadow-lg shadow-slate-950/30'
-          >
+          <article key={title} className='card bg-gradient-to-b from-slate-900 to-slate-950 p-6'>
             <div className='mb-4 inline-flex rounded-xl bg-cyan-400/10 p-2 text-cyan-300'>
               <Icon size={20} />
             </div>
@@ -114,10 +105,10 @@ export default function Home() {
           Support emergency operations through donations or join the field response force to strengthen critical care access across the country.
         </p>
         <div className='mt-5 flex flex-wrap justify-center gap-3'>
-          <Link href='/donate' className='rounded-full bg-white px-5 py-2.5 font-semibold text-slate-950 transition hover:bg-slate-100'>
+          <Link href='/donate' className='inline-flex rounded-full bg-white px-5 py-2.5 font-semibold text-slate-950 transition hover:bg-slate-100'>
             Donate now
           </Link>
-          <Link href='/admin' className='rounded-full border border-white/20 px-5 py-2.5 font-semibold text-white transition hover:bg-white/10'>
+          <Link href='/admin' className='btn-secondary'>
             View operations
           </Link>
         </div>
