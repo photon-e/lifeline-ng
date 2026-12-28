@@ -2,6 +2,8 @@
 
 Modern MVP for Nigeria-focused emergency reporting and responder dispatch.
 
+This is an open-source project. Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), and [SECURITY.md](SECURITY.md).
+
 ## Architecture
 - **Frontend**: Next.js + React + Tailwind (mobile-first)
 - **Backend**: Django + DRF + JWT
@@ -47,3 +49,11 @@ Use `scripts/seed_data.py` inside Django shell.
 Fleet management, AI dispatching, SMS support, hospital integrations, chat/video, rewards.
 
 See `docs/API.md` for endpoint documentation and `docs/GO_LIVE.md` for the production checklist.
+
+## Contributing
+
+Please read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).
