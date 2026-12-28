@@ -4,4 +4,8 @@ djangorestframework-simplejwt
 psycopg2-binary
 django-cors-headers
 channels
+channels-redis
 daphne
+python-dotenv
+whitenoise
+redis

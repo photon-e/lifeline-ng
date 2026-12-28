@@ -4,6 +4,7 @@ const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api';
 
 export const api = axios.create({ baseURL: API_BASE });
 export const wsUrl = process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:8000/ws/incidents/';
+export const showDemoLogins = process.env.NEXT_PUBLIC_SHOW_DEMO_LOGINS !== '0';
 
 const ACCESS_KEY = 'lifeline_access';
 const REFRESH_KEY = 'lifeline_refresh';
@@ -56,9 +57,29 @@ export type ResponderProfile = {
   certification_id: string;
 };
 
+export type ResponderAdmin = {
+  id: number;
+  user: number;
+  username: string;
+  email: string;
+  phone_number: string;
+  is_verified_responder: boolean;
+  is_online: boolean;
+  certification_id: string;
+  current_latitude: number | null;
+  current_longitude: number | null;
+};
+
 export function getAccessToken(): string | null {
   if (typeof window === 'undefined') return null;
   return localStorage.getItem(ACCESS_KEY);
+}
+
+export function incidentSocketUrl() {
+  const token = getAccessToken();
+  if (!token) return wsUrl;
+  const join = wsUrl.includes('?') ? '&' : '?';
+  return `${wsUrl}${join}token=${encodeURIComponent(token)}`;
 }
 
 export function clearAuth() {

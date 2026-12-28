@@ -10,7 +10,7 @@ import {
   fetchProfile,
   getAccessToken,
   getErrorMessage,
-  wsUrl,
+  incidentSocketUrl,
   type AuthUser,
   type EmergencyResponse,
   type Hospital,
@@ -86,8 +86,13 @@ export default function ResponderPage() {
 
   useEffect(() => {
     if (!user || user.role !== 'responder') return;
+    if (!user.is_verified_responder) {
+      setNote('Your responder account is waiting for admin verification.');
+      setWsState('offline');
+      return;
+    }
     loadBoard();
-    const ws = new WebSocket(wsUrl);
+    const ws = new WebSocket(incidentSocketUrl());
     ws.onopen = () => setWsState('live');
     ws.onclose = () => setWsState('offline');
     ws.onerror = () => setWsState('offline');
@@ -272,11 +277,17 @@ export default function ResponderPage() {
         </p>
       )}
 
+      {user.role === 'responder' && !user.is_verified_responder && (
+        <p className='rounded-xl border border-amber-400/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-200'>
+          Your responder account is waiting for admin verification before you can go online.
+        </p>
+      )}
+
       <div className='card flex flex-wrap items-center gap-2 p-4'>
         <button
           type='button'
           onClick={() => setPresence(true)}
-          disabled={user.role !== 'responder' || online}
+          disabled={user.role !== 'responder' || !user.is_verified_responder || online}
           className='rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50'
         >
           Go online
@@ -284,7 +295,7 @@ export default function ResponderPage() {
         <button
           type='button'
           onClick={() => setPresence(true, 6.5244, 3.3792)}
-          disabled={user.role !== 'responder' || online}
+          disabled={user.role !== 'responder' || !user.is_verified_responder || online}
           className='btn-secondary px-3 py-2 text-sm'
         >
           Go online in Lagos
@@ -358,7 +369,7 @@ export default function ResponderPage() {
               {incident.status === 'new' && (
                 <button
                   type='button'
-                  disabled={busyId === incident.id || user.role !== 'responder'}
+                  disabled={busyId === incident.id || user.role !== 'responder' || !user.is_verified_responder}
                   onClick={() => accept(incident.id)}
                   className='btn-primary px-3 py-1.5 text-sm'
                 >

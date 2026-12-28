@@ -1,5 +1,8 @@
+import os
+
+from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 
 from apps.operations.models import Hospital, ResponderProfile
 
@@ -13,6 +16,9 @@ class Command(BaseCommand):
     help = 'Create demo users, hospital, and responder profile (SQLite-friendly).'
 
     def handle(self, *args, **options):
+        if not settings.DEBUG and os.getenv('ALLOW_DEMO_SEED') != '1':
+            raise CommandError('Demo seed is disabled. Set ALLOW_DEMO_SEED=1 only for a non-production environment.')
+
         admin, created = User.objects.get_or_create(
             username='admin',
             defaults={

@@ -10,6 +10,16 @@ class IsResponder(BasePermission):
         )
 
 
+class IsVerifiedResponder(BasePermission):
+    def has_permission(self, request, view):
+        return bool(
+            request.user
+            and request.user.is_authenticated
+            and request.user.role == 'responder'
+            and request.user.is_verified_responder
+        )
+
+
 class IsAdminRole(BasePermission):
     def has_permission(self, request, view):
         return bool(

@@ -46,4 +46,4 @@ Use `scripts/seed_data.py` inside Django shell.
 ## Future-ready extensions
 Fleet management, AI dispatching, SMS support, hospital integrations, chat/video, rewards.
 
-See `docs/API.md` for endpoint documentation.
+See `docs/API.md` for endpoint documentation and `docs/GO_LIVE.md` for the production checklist.

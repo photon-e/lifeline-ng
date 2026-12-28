@@ -2,7 +2,12 @@ import math
 from asgiref.sync import async_to_sync
 from channels.layers import get_channel_layer
 from rest_framework import generics, permissions
-from apps.accounts.permissions import IsResponder
+from rest_framework.throttling import UserRateThrottle
+from apps.accounts.permissions import IsResponder, IsVerifiedResponder
+
+
+class SosRateThrottle(UserRateThrottle):
+    scope = 'sos'
 from .models import EmergencyIncident, EmergencyResponse
 from .serializers import EmergencyIncidentSerializer, EmergencyResponseSerializer
 from apps.operations.models import ResponderProfile
@@ -28,6 +33,11 @@ def incidents_for_user(user):
 class IncidentListCreateView(generics.ListCreateAPIView):
     serializer_class = EmergencyIncidentSerializer
     permission_classes = [permissions.IsAuthenticated]
+
+    def get_throttles(self):
+        if self.request.method == 'POST':
+            return [SosRateThrottle()]
+        return super().get_throttles()
 
     def get_queryset(self):
         return incidents_for_user(self.request.user)
@@ -63,7 +73,7 @@ class IncidentDetailView(generics.RetrieveUpdateAPIView):
 
 class ResponseListCreateView(generics.ListCreateAPIView):
     serializer_class = EmergencyResponseSerializer
-    permission_classes = [IsResponder]
+    permission_classes = [IsVerifiedResponder]
 
     def get_queryset(self):
         return EmergencyResponse.objects.filter(responder=self.request.user).order_by('-created_at')
@@ -78,7 +88,7 @@ class ResponseListCreateView(generics.ListCreateAPIView):
 class ResponseUpdateView(generics.RetrieveUpdateAPIView):
     queryset = EmergencyResponse.objects.all()
     serializer_class = EmergencyResponseSerializer
-    permission_classes = [IsResponder]
+    permission_classes = [IsVerifiedResponder]
 
     def get_queryset(self):
         return EmergencyResponse.objects.filter(responder=self.request.user)

@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { FormEvent, Suspense, useState } from 'react';
-import { getErrorMessage, login, register } from '../../lib/api';
+import { getErrorMessage, login, register, showDemoLogins } from '../../lib/api';
 
 function LoginForm() {
   const router = useRouter();
@@ -60,20 +60,26 @@ function LoginForm() {
       <div className='card space-y-6 p-6'>
         <div>
           <h1 className='text-2xl font-semibold text-white'>{mode === 'login' ? 'Sign in' : 'Create account'}</h1>
-          <p className='mt-1 text-sm text-slate-400'>Use a demo account or create your own to report or respond.</p>
+          <p className='mt-1 text-sm text-slate-400'>
+            {showDemoLogins
+              ? 'Use a demo account or create your own to report or respond.'
+              : 'Sign in or create an account to report or respond.'}
+          </p>
         </div>
 
-        <div className='flex flex-wrap gap-2'>
-          <button type='button' className='btn-secondary px-3 py-1.5 text-xs' onClick={() => fillDemo('citizen1', 'demo1234')}>
-            Citizen demo
-          </button>
-          <button type='button' className='btn-secondary px-3 py-1.5 text-xs' onClick={() => fillDemo('responder1', 'demo1234')}>
-            Responder demo
-          </button>
-          <button type='button' className='btn-secondary px-3 py-1.5 text-xs' onClick={() => fillDemo('admin', 'admin1234')}>
-            Admin demo
-          </button>
-        </div>
+        {showDemoLogins && (
+          <div className='flex flex-wrap gap-2'>
+            <button type='button' className='btn-secondary px-3 py-1.5 text-xs' onClick={() => fillDemo('citizen1', 'demo1234')}>
+              Citizen demo
+            </button>
+            <button type='button' className='btn-secondary px-3 py-1.5 text-xs' onClick={() => fillDemo('responder1', 'demo1234')}>
+              Responder demo
+            </button>
+            <button type='button' className='btn-secondary px-3 py-1.5 text-xs' onClick={() => fillDemo('admin', 'admin1234')}>
+              Admin demo
+            </button>
+          </div>
+        )}
 
         <div className='flex rounded-full border border-white/10 p-1 text-sm'>
           <button

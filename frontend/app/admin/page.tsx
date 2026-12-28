@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { api, fetchProfile, getAccessToken, getErrorMessage, type AuthUser, type Incident } from '../../lib/api';
+import { api, fetchProfile, getAccessToken, getErrorMessage, type AuthUser, type Incident, type ResponderAdmin } from '../../lib/api';
 
 type Analytics = {
   total_incidents: number;
@@ -16,7 +16,9 @@ export default function AdminPage() {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [analytics, setAnalytics] = useState<Analytics | null>(null);
   const [incidents, setIncidents] = useState<Incident[]>([]);
+  const [responders, setResponders] = useState<ResponderAdmin[]>([]);
   const [error, setError] = useState('');
+  const [busyResponder, setBusyResponder] = useState<number | null>(null);
 
   useEffect(() => {
     if (!getAccessToken()) {
@@ -30,12 +32,14 @@ export default function AdminPage() {
           setError('Admin access is required to view operations.');
           return;
         }
-        const [analyticsRes, incidentsRes] = await Promise.all([
+        const [analyticsRes, incidentsRes, respondersRes] = await Promise.all([
           api.get<Analytics>('/analytics/admin/'),
           api.get<Incident[]>('/emergencies/incidents/'),
+          api.get<ResponderAdmin[]>('/operations/responders/'),
         ]);
         setAnalytics(analyticsRes.data);
         setIncidents(incidentsRes.data);
+        setResponders(respondersRes.data);
       })
       .catch((err) => {
         if (!getAccessToken()) {
@@ -45,6 +49,20 @@ export default function AdminPage() {
         setError(getErrorMessage(err, 'Could not load admin data.'));
       });
   }, [router]);
+
+  const setVerified = async (responder: ResponderAdmin, verified: boolean) => {
+    setBusyResponder(responder.user);
+    try {
+      const { data } = await api.patch<ResponderAdmin>(`/operations/responders/${responder.user}/`, {
+        is_verified_responder: verified,
+      });
+      setResponders((current) => current.map((item) => (item.user === data.user ? data : item)));
+    } catch (err) {
+      setError(getErrorMessage(err, 'Could not update responder verification.'));
+    } finally {
+      setBusyResponder(null);
+    }
+  };
 
   if (!user && !error) {
     return <p className='text-slate-300'>Loading operations…</p>;
@@ -112,6 +130,32 @@ export default function AdminPage() {
               </ul>
             </section>
           </div>
+
+          <section className='card overflow-hidden'>
+            <div className='border-b border-white/10 px-5 py-3'>
+              <h2 className='text-lg font-semibold text-white'>Responders</h2>
+            </div>
+            <ul className='divide-y divide-white/10'>
+              {responders.length === 0 && <li className='px-5 py-4 text-sm text-slate-400'>No responder profiles yet.</li>}
+              {responders.map((responder) => (
+                <li key={responder.id} className='flex flex-wrap items-center justify-between gap-2 px-5 py-3 text-sm'>
+                  <span className='text-slate-100'>
+                    {responder.username}
+                    {responder.certification_id ? ` · ${responder.certification_id}` : ''}
+                    {responder.is_online ? ' · online' : ''}
+                  </span>
+                  <button
+                    type='button'
+                    className={responder.is_verified_responder ? 'btn-secondary px-3 py-1.5 text-xs' : 'btn-primary px-3 py-1.5 text-xs'}
+                    disabled={busyResponder === responder.user}
+                    onClick={() => setVerified(responder, !responder.is_verified_responder)}
+                  >
+                    {responder.is_verified_responder ? 'Revoke verification' : 'Verify responder'}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
 
           <section className='card overflow-hidden'>
             <div className='border-b border-white/10 px-5 py-3'>
