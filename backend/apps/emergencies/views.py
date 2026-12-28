@@ -45,7 +45,13 @@ class IncidentListCreateView(generics.ListCreateAPIView):
         if channel_layer is not None:
             async_to_sync(channel_layer.group_send)('incidents', {
                 'type': 'incident_message',
-                'payload': {'incident_id': incident.id, 'type': incident.emergency_type, 'nearby_responders': nearby}
+                'payload': {
+                    'incident_id': incident.id,
+                    'type': incident.emergency_type,
+                    'latitude': incident.latitude,
+                    'longitude': incident.longitude,
+                    'nearby_responders': nearby,
+                }
             })
 
 class IncidentDetailView(generics.RetrieveUpdateAPIView):
@@ -55,9 +61,12 @@ class IncidentDetailView(generics.RetrieveUpdateAPIView):
     def get_queryset(self):
         return incidents_for_user(self.request.user)
 
-class ResponseCreateView(generics.CreateAPIView):
+class ResponseListCreateView(generics.ListCreateAPIView):
     serializer_class = EmergencyResponseSerializer
     permission_classes = [IsResponder]
+
+    def get_queryset(self):
+        return EmergencyResponse.objects.filter(responder=self.request.user).order_by('-created_at')
 
     def perform_create(self, serializer):
         response = serializer.save(responder=self.request.user)
@@ -73,3 +82,10 @@ class ResponseUpdateView(generics.RetrieveUpdateAPIView):
 
     def get_queryset(self):
         return EmergencyResponse.objects.filter(responder=self.request.user)
+
+    def perform_update(self, serializer):
+        response = serializer.save()
+        incident = response.incident
+        if response.status and response.status != incident.status:
+            incident.status = response.status
+            incident.save(update_fields=['status'])

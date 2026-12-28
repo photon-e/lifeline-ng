@@ -38,6 +38,7 @@ Demo logins after `seed_demo`: `citizen1` / `demo1234`, `responder1` / `demo1234
 2. Backend finds online responders in 10km radius.
 3. Backend broadcasts incident over `ws/incidents/`.
 4. Responders receive and accept in responder console.
+5. The SOS page pins the incident on a map. The responder console shows nearby incidents, hospitals, and a driving route with turn-by-turn navigation.
 
 ## Seed data
 Use `scripts/seed_data.py` inside Django shell.

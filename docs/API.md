@@ -9,7 +9,7 @@
 ## Emergencies
 - `GET/POST /api/emergencies/incidents/`
 - `GET/PATCH /api/emergencies/incidents/{id}/`
-- `POST /api/emergencies/responses/`
+- `GET/POST /api/emergencies/responses/`
 - `PATCH /api/emergencies/responses/{id}/`
 - WebSocket: `ws://host/ws/incidents/`
 

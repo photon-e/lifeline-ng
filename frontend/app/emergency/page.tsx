@@ -2,8 +2,10 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import OpsMapLoader from '../../components/OpsMapLoader';
 import { api, fetchProfile, getAccessToken, getErrorMessage, type AuthUser } from '../../lib/api';
+import { coordsFromInputs } from '../../lib/geo';
 
 const types = [
   { id: 'medical', label: 'Medical' },
@@ -30,6 +32,19 @@ export default function EmergencyPage() {
       .catch(() => router.replace('/login?next=/emergency'));
   }, [router]);
 
+  const selectedPoint = useMemo(
+    () => coordsFromInputs(form.latitude, form.longitude),
+    [form.latitude, form.longitude]
+  );
+
+  const setPoint = (latitude: number, longitude: number) => {
+    setForm((current) => ({
+      ...current,
+      latitude: latitude.toFixed(6),
+      longitude: longitude.toFixed(6),
+    }));
+  };
+
   const useMyLocation = () => {
     if (!navigator.geolocation) {
       setMessage('Geolocation is not available in this browser.');
@@ -38,26 +53,21 @@ export default function EmergencyPage() {
     }
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        setForm((f) => ({
-          ...f,
-          latitude: pos.coords.latitude.toFixed(6),
-          longitude: pos.coords.longitude.toFixed(6),
-        }));
-        setMessage('Location captured.');
+        setPoint(pos.coords.latitude, pos.coords.longitude);
+        setMessage('Location captured. You can drag the pin by tapping the map.');
         setStatus('idle');
       },
       () => {
-        setMessage('Could not read location. Allow permission or enter coordinates manually.');
+        setMessage('Could not read location. Allow permission or tap the map.');
         setStatus('error');
       }
     );
   };
 
   const submit = async () => {
-    const lat = Number(form.latitude);
-    const lng = Number(form.longitude);
-    if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
-      setMessage('Add your location before reporting.');
+    const point = coordsFromInputs(form.latitude, form.longitude);
+    if (!point) {
+      setMessage('Add your location on the map before reporting.');
       setStatus('error');
       return;
     }
@@ -67,8 +77,8 @@ export default function EmergencyPage() {
       const { data } = await api.post('/emergencies/incidents/', {
         emergency_type: form.emergency_type,
         description: form.description,
-        latitude: lat,
-        longitude: lng,
+        latitude: point.latitude,
+        longitude: point.longitude,
       });
       setStatus('success');
       setMessage(`Incident #${data.id} reported. Nearby responders have been notified.`);
@@ -83,7 +93,7 @@ export default function EmergencyPage() {
   }
 
   return (
-    <div className='mx-auto max-w-xl space-y-5'>
+    <div className='mx-auto max-w-3xl space-y-5'>
       <div className='flex flex-wrap items-end justify-between gap-2'>
         <div>
           <p className='text-xs font-semibold uppercase tracking-[0.2em] text-red-300'>Emergency</p>
@@ -93,15 +103,29 @@ export default function EmergencyPage() {
       </div>
 
       <div className='card space-y-4 p-5'>
+        <div>
+          <p className='mb-2 text-sm text-slate-300'>Tap the map to set the emergency location.</p>
+          <OpsMapLoader
+            className='h-80 overflow-hidden rounded-2xl border border-white/10'
+            center={selectedPoint || undefined}
+            onPick={(coords) => {
+              setPoint(coords.latitude, coords.longitude);
+              setMessage('Location pinned on the map.');
+              setStatus('idle');
+            }}
+            markers={
+              selectedPoint
+                ? [{ id: 'sos', latitude: selectedPoint.latitude, longitude: selectedPoint.longitude, label: 'Emergency location', tone: 'selected' }]
+                : []
+            }
+          />
+        </div>
+
         <div className='grid gap-2 sm:grid-cols-2'>
           <button type='button' onClick={useMyLocation} className='rounded-full bg-red-600 px-4 py-3 text-lg font-bold text-white'>
             Use my location
           </button>
-          <button
-            type='button'
-            onClick={() => setForm((f) => ({ ...f, latitude: '6.5250', longitude: '3.3800' }))}
-            className='btn-secondary'
-          >
+          <button type='button' onClick={() => setPoint(6.525, 3.38)} className='btn-secondary'>
             Demo: Lagos coords
           </button>
         </div>

@@ -30,6 +30,32 @@ export type Incident = {
   created_at: string;
 };
 
+export type EmergencyResponse = {
+  id: number;
+  incident: number;
+  responder: number;
+  status: string;
+  eta_minutes: number;
+  created_at: string;
+};
+
+export type Hospital = {
+  id: number;
+  name: string;
+  latitude: number;
+  longitude: number;
+  phone: string;
+};
+
+export type ResponderProfile = {
+  id: number;
+  user: number;
+  current_latitude: number | null;
+  current_longitude: number | null;
+  is_online: boolean;
+  certification_id: string;
+};
+
 export function getAccessToken(): string | null {
   if (typeof window === 'undefined') return null;
   return localStorage.getItem(ACCESS_KEY);
