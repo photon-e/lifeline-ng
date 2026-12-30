@@ -22,6 +22,8 @@ class EmergencyIncident(models.Model):
     latitude = models.FloatField()
     longitude = models.FloatField()
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.NEW)
+    dispatch_radius_km = models.PositiveSmallIntegerField(default=10)
+    dispatch_escalation_level = models.PositiveSmallIntegerField(default=0)
     created_at = models.DateTimeField(auto_now_add=True)
 
 class EmergencyResponse(models.Model):

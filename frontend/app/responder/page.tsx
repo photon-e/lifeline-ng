@@ -22,8 +22,10 @@ import { fetchDrivingRoute, haversineKm, isValidCoord, navigationUrl, type LatLn
 type IncidentAlert = {
   incident_id: number;
   type: string;
+  event?: string;
   latitude?: number;
   longitude?: number;
+  radius_km?: number;
   nearby_responders?: { responder_id: number; distance_km: number }[];
 };
 
@@ -98,8 +100,11 @@ export default function ResponderPage() {
     ws.onerror = () => setWsState('offline');
     ws.onmessage = (event) => {
       const payload = JSON.parse(event.data) as IncidentAlert;
+      if (payload.event === 'dispatch_escalated') {
+        setNote(`Dispatch expanded to ${payload.radius_km} km for incident #${payload.incident_id}. Check the incident list for the alert.`);
+      }
       setIncidents((prev) => {
-        if (prev.some((incident) => incident.id === payload.incident_id)) return prev;
+        if (prev.some((incident) => incident.id === payload.incident_id)) return prev.map((incident) => incident.id === payload.incident_id ? { ...incident, dispatch_radius_km: payload.radius_km ?? incident.dispatch_radius_km } : incident);
         if (payload.latitude == null || payload.longitude == null) return prev;
         return [
           {
@@ -362,7 +367,7 @@ export default function ResponderPage() {
           return (
             <li key={incident.id} className='card flex flex-wrap items-center justify-between gap-2 p-4'>
               <button type='button' className='text-left text-slate-100' onClick={() => setSelectedId(incident.id)}>
-                Incident #{incident.id} · {incident.emergency_type}
+                Incident #{incident.id} · {incident.emergency_type}{incident.dispatch_radius_km && incident.dispatch_radius_km > 10 ? ` · expanded to ${incident.dispatch_radius_km} km` : ''}
                 {distance != null ? ` · ~${distance.toFixed(1)} km` : ''}
                 {incident.status !== 'new' ? ` · ${incident.status.replace('_', ' ')}` : ''}
               </button>

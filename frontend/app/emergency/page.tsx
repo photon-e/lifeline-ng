@@ -81,7 +81,8 @@ export default function EmergencyPage() {
         longitude: point.longitude,
       });
       setStatus('success');
-      setMessage(`Incident #${data.id} reported. Nearby responders have been notified.`);
+      setMessage(`Incident #${data.id} reported. Opening live tracking…`);
+      router.push(`/emergency/track/${data.id}`);
     } catch (err) {
       setStatus('error');
       setMessage(getErrorMessage(err, 'Report failed. Sign in again and retry.'));

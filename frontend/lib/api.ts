@@ -29,6 +29,8 @@ export type Incident = {
   longitude: number;
   status: string;
   created_at: string;
+  dispatch_radius_km?: number;
+  dispatch_escalation_level?: number;
 };
 
 export type EmergencyResponse = {

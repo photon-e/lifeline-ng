@@ -50,6 +50,29 @@ export default function AdminPage() {
       });
   }, [router]);
 
+  useEffect(() => {
+    if (user?.role !== 'admin') return;
+    const refreshIncidents = async () => {
+      try {
+        const { data } = await api.get<Incident[]>('/emergencies/incidents/');
+        setIncidents(data);
+      } catch {
+        // Keep the current queue visible during a brief polling failure.
+      }
+    };
+    const timer = window.setInterval(refreshIncidents, 10000);
+    return () => window.clearInterval(timer);
+  }, [user]);
+
+  const dispatchQueue = incidents
+    .filter((incident) => incident.status === 'new' && (incident.dispatch_escalation_level ?? 0) > 0)
+    .sort((left, right) => (right.dispatch_escalation_level ?? 0) - (left.dispatch_escalation_level ?? 0) || left.created_at.localeCompare(right.created_at));
+
+  const waitingFor = (createdAt: string) => {
+    const minutes = Math.max(0, Math.floor((Date.now() - new Date(createdAt).getTime()) / 60000));
+    return minutes < 1 ? 'less than a minute' : `${minutes} min`;
+  };
+
   const setVerified = async (responder: ResponderAdmin, verified: boolean) => {
     setBusyResponder(responder.user);
     try {
@@ -87,6 +110,17 @@ export default function AdminPage() {
 
       {analytics && (
         <>
+          <section className='card border-amber-300/20 bg-amber-500/5 p-5' aria-live='polite'>
+            <div className='flex flex-wrap items-center justify-between gap-2'>
+              <div>
+                <h2 className='text-lg font-semibold text-white'>Escalated dispatch queue</h2>
+                <p className='mt-1 text-sm text-slate-400'>Refreshes every 10 seconds · {dispatchQueue.length} waiting for a responder</p>
+              </div>
+              <span className='rounded-full bg-amber-400/10 px-3 py-1 text-xs font-semibold text-amber-200'>Operator follow-up</span>
+            </div>
+            {dispatchQueue.length === 0 ? <p className='mt-4 rounded-xl bg-slate-950/50 p-4 text-sm text-slate-400'>No unaccepted SOS reports have escalated.</p> : <ul className='mt-4 space-y-3'>{dispatchQueue.map((incident) => <li key={incident.id} className='rounded-2xl border border-amber-200/10 bg-slate-950/50 p-4'><div className='flex flex-wrap items-start justify-between gap-3'><div><p className='font-semibold capitalize text-white'>Incident #{incident.id} · {incident.emergency_type}</p><p className='mt-1 text-sm text-slate-300'>Waiting {waitingFor(incident.created_at)} · Search expanded to {incident.dispatch_radius_km ?? 10} km</p><p className='mt-1 text-xs text-slate-500'>Escalation stage {incident.dispatch_escalation_level} · {new Date(incident.created_at).toLocaleString()}</p></div><div className='flex gap-2'><a className='btn-secondary px-3 py-2 text-xs' target='_blank' rel='noreferrer' href={`https://www.google.com/maps?q=${incident.latitude},${incident.longitude}`}>Open location</a><a className='btn-primary px-3 py-2 text-xs' href='tel:112'>Call 112</a></div></div></li>)}</ul>}
+          </section>
+
           <div className='grid gap-4 md:grid-cols-3'>
             <article className='card p-5'>
               <p className='text-sm text-slate-400'>Total incidents</p>

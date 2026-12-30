@@ -42,6 +42,9 @@ Demo logins after `seed_demo`: `citizen1` / `demo1234`, `responder1` / `demo1234
 4. Responders receive and accept in responder console.
 5. The SOS page pins the incident on a map. The responder console shows nearby incidents, hospitals, and a driving route with turn-by-turn navigation.
 
+### Unanswered SOS escalation
+Schedule `python manage.py escalate_unanswered_incidents` once per minute on the backend host. New incidents are broadcast to responders within 10 km immediately; if still unaccepted after 2 minutes the search expands to 25 km, and after 5 minutes to 50 km. The citizen tracking page displays the active radius. This command must run continuously in the deployed environment for automatic escalation.
+
 ## Seed data
 Use `scripts/seed_data.py` inside Django shell.
 
